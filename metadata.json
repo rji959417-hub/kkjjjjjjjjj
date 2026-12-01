@@ -1,0 +1,6 @@
+{
+  "name": "Stride Rush",
+  "description": "A kinetic human runner arcade game featuring articulated stride physics, multi-stage obstacle courses, and a global Google-authenticated leaderboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

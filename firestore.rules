@@ -1,0 +1,241 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLevelId(levelId) {
+      return levelId in ['level_1', 'level_2', 'level_3', 'level_4', 'level_5', 'endless'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.playerName is string &&
+             data.playerName.size() >= 1 &&
+             data.playerName.size() <= 24 &&
+             data.runnerSkinIndex is int &&
+             data.runnerSkinIndex >= 0 &&
+             data.runnerSkinIndex <= 5 &&
+             data.highestUnlockedLevel is int &&
+             data.highestUnlockedLevel >= 1 &&
+             data.highestUnlockedLevel <= 5 &&
+             data.totalRuns is int &&
+             data.totalRuns >= 0 &&
+             data.totalRuns <= 10000000 &&
+             data.totalMeters is int &&
+             data.totalMeters >= 0 &&
+             data.totalMeters <= 1000000000 &&
+             data.bestEndlessScore is int &&
+             data.bestEndlessScore >= 0 &&
+             data.bestEndlessScore <= 10000000 &&
+             data.soundEnabled is bool &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidLevelProgress(data, expectedLevelId) {
+      return data.levelId is string &&
+             data.levelId == expectedLevelId &&
+             isValidLevelId(data.levelId) &&
+             data.bestScore is int &&
+             data.bestScore >= 0 &&
+             data.bestScore <= 10000000 &&
+             data.bestDistanceMeters is int &&
+             data.bestDistanceMeters >= 0 &&
+             data.bestDistanceMeters <= 1000000 &&
+             data.stars is int &&
+             data.stars >= 0 &&
+             data.stars <= 3 &&
+             data.completed is bool &&
+             data.attempts is int &&
+             data.attempts >= 1 &&
+             data.attempts <= 10000000 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidLeaderboardEntry(data, expectedLevelId, expectedUserId) {
+      return data.userId is string &&
+             data.userId == expectedUserId &&
+             data.userId == request.auth.uid &&
+             data.levelId is string &&
+             data.levelId == expectedLevelId &&
+             isValidLevelId(data.levelId) &&
+             data.playerName is string &&
+             data.playerName.size() >= 1 &&
+             data.playerName.size() <= 24 &&
+             data.runnerSkinIndex is int &&
+             data.runnerSkinIndex >= 0 &&
+             data.runnerSkinIndex <= 5 &&
+             data.score is int &&
+             data.score >= 0 &&
+             data.score <= 10000000 &&
+             data.distanceMeters is int &&
+             data.distanceMeters >= 0 &&
+             data.distanceMeters <= 1000000 &&
+             data.stars is int &&
+             data.stars >= 0 &&
+             data.stars <= 3 &&
+             data.maxCombo is int &&
+             data.maxCombo >= 0 &&
+             data.maxCombo <= 10000 &&
+             data.visibility == 'public' &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get, list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'playerName', 'runnerSkinIndex',
+                         'highestUnlockedLevel', 'totalRuns', 'totalMeters',
+                         'bestEndlessScore', 'soundEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'playerName', 'runnerSkinIndex',
+                         'highestUnlockedLevel', 'totalRuns', 'totalMeters',
+                         'bestEndlessScore', 'soundEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().highestUnlockedLevel >= existing().highestUnlockedLevel &&
+                       incoming().totalRuns >= existing().totalRuns &&
+                       incoming().totalMeters >= existing().totalMeters &&
+                       incoming().bestEndlessScore >= existing().bestEndlessScore &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'playerName', 'runnerSkinIndex', 'soundEnabled', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'highestUnlockedLevel', 'totalRuns', 'totalMeters', 'bestEndlessScore', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'playerName', 'runnerSkinIndex', 'highestUnlockedLevel',
+                           'totalRuns', 'totalMeters', 'bestEndlessScore', 'soundEnabled', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /level_progress/{levelId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidLevelId(levelId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidLevelId(levelId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll([
+                           'levelId', 'bestScore', 'bestDistanceMeters',
+                           'stars', 'completed', 'attempts', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'levelId', 'bestScore', 'bestDistanceMeters',
+                           'stars', 'completed', 'attempts', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidLevelProgress(incoming(), levelId);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidLevelId(levelId) &&
+                         request.auth.uid == userId &&
+                         isValidLevelProgress(incoming(), levelId) &&
+                         incoming().levelId == existing().levelId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().bestScore >= existing().bestScore &&
+                         incoming().bestDistanceMeters >= existing().bestDistanceMeters &&
+                         incoming().stars >= existing().stars &&
+                         incoming().attempts >= existing().attempts &&
+                         (existing().completed == false || incoming().completed == true) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'bestScore', 'bestDistanceMeters', 'stars', 'completed', 'attempts', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidLevelId(levelId) && request.auth.uid == userId;
+      }
+    }
+
+    match /leaderboards/{levelId}/entries/{userId} {
+      allow get: if isSignedIn() &&
+                    isValidLevelId(levelId) &&
+                    isValidId(userId) &&
+                    (request.auth.uid == userId || (resource != null && resource.data.visibility == 'public'));
+
+      allow list: if isSignedIn() &&
+                     isValidLevelId(levelId) &&
+                     resource.data.visibility == 'public';
+
+      allow create: if isSignedIn() &&
+                       isValidLevelId(levelId) &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'levelId', 'playerName', 'runnerSkinIndex',
+                         'score', 'distanceMeters', 'stars', 'maxCombo',
+                         'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'levelId', 'playerName', 'runnerSkinIndex',
+                         'score', 'distanceMeters', 'stars', 'maxCombo',
+                         'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidLeaderboardEntry(incoming(), levelId, userId);
+
+      allow update: if isSignedIn() &&
+                       isValidLevelId(levelId) &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidLeaderboardEntry(incoming(), levelId, userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().levelId == existing().levelId &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().score >= existing().score &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'playerName', 'runnerSkinIndex', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'playerName', 'runnerSkinIndex', 'score', 'distanceMeters', 'stars', 'maxCombo', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() && isValidLevelId(levelId) && isValidId(userId) && request.auth.uid == userId;
+    }
+  }
+}

@@ -1,0 +1,199 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Player progression summary and runner customization preferences (no PII).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the player."
+        },
+        "playerName": {
+          "type": "string",
+          "description": "Public display name shown in game HUD and leaderboard."
+        },
+        "runnerSkinIndex": {
+          "type": "integer",
+          "description": "Selected runner gear color palette index (0..5)."
+        },
+        "highestUnlockedLevel": {
+          "type": "integer",
+          "description": "Highest unlocked obstacle stage number (1..5)."
+        },
+        "totalRuns": {
+          "type": "integer",
+          "description": "Total completed or attempted runs."
+        },
+        "totalMeters": {
+          "type": "integer",
+          "description": "Cumulative distance run in meters."
+        },
+        "bestEndlessScore": {
+          "type": "integer",
+          "description": "Highest score achieved in Endless Rush mode."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Whether synthesized arcade audio feedback is enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest profile update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "playerName",
+        "runnerSkinIndex",
+        "highestUnlockedLevel",
+        "totalRuns",
+        "totalMeters",
+        "bestEndlessScore",
+        "soundEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LevelProgress": {
+      "title": "LevelProgress",
+      "description": "Player's personal best stats and star rating for a specific obstacle stage.",
+      "type": "object",
+      "properties": {
+        "levelId": {
+          "type": "string",
+          "enum": ["level_1", "level_2", "level_3", "level_4", "level_5", "endless"],
+          "description": "Identifier of the obstacle level or endless mode."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Highest score achieved in this level."
+        },
+        "bestDistanceMeters": {
+          "type": "integer",
+          "description": "Furthest distance reached in meters."
+        },
+        "stars": {
+          "type": "integer",
+          "description": "Earned star rating from 0 to 3."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the stage finish gate was crossed."
+        },
+        "attempts": {
+          "type": "integer",
+          "description": "Number of attempts on this stage."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on first recorded run (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "levelId",
+        "bestScore",
+        "bestDistanceMeters",
+        "stars",
+        "completed",
+        "attempts",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII personal-best leaderboard entry per player per level.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the player."
+        },
+        "levelId": {
+          "type": "string",
+          "enum": ["level_1", "level_2", "level_3", "level_4", "level_5", "endless"],
+          "description": "Leaderboard board identifier."
+        },
+        "playerName": {
+          "type": "string",
+          "description": "Player's public nickname on the leaderboard."
+        },
+        "runnerSkinIndex": {
+          "type": "integer",
+          "description": "Runner gear color index for leaderboard badge."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Personal-best score for this board."
+        },
+        "distanceMeters": {
+          "type": "integer",
+          "description": "Distance achieved in meters on the best run."
+        },
+        "stars": {
+          "type": "integer",
+          "description": "Stars earned on the best run (0..3)."
+        },
+        "maxCombo": {
+          "type": "integer",
+          "description": "Highest orb/clean-clear streak combo achieved."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Visibility scope required by leaderboard list security rules."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on entry creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when best score was updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "levelId",
+        "playerName",
+        "runnerSkinIndex",
+        "score",
+        "distanceMeters",
+        "stars",
+        "maxCombo",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated player profile and progression totals."
+    },
+    "/users/{userId}/level_progress/{levelId}": {
+      "schema": { "$ref": "#/entities/LevelProgress" },
+      "description": "Owner-isolated stage completion and star progress."
+    },
+    "/leaderboards/{levelId}/entries/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Per-level public leaderboard entries keyed by authenticated player UID."
+    }
+  }
+}

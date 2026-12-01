@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Stride Rush</string>
+    <string name="tagline_sprint">SPRINT. HURDLE. DOMINATE.</string>
+    <string name="auth_subtitle">Master biomechanical parkour obstacles across five neon courses and race global runners on the live leaderboard.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="nav_courses">Courses</string>
+    <string name="nav_leaderboard">Leaderboard</string>
+    <string name="nav_runner">Runner</string>
+    <string name="action_run_now">Run Course</string>
+    <string name="action_endless_rush">Endless Rush</string>
+    <string name="action_jump">JUMP</string>
+    <string name="action_slide">SLIDE</string>
+    <string name="action_turbo">TURBO</string>
+    <string name="action_retry">Run Again</string>
+    <string name="action_next_stage">Next Course</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="error_sign_in_cancelled">Sign-in was cancelled. Tap Sign in with Google to continue.</string>
+</resources>
